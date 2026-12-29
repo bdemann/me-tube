@@ -7,4 +7,6 @@ export const repoUrl = 'https://github.com/bdemann/me-tube';
 export const apiPaths = {
     /** GET: `{ok: true, commit}`, the build the Worker runs. The About page compares it. */
     health: '/api/health',
+    /** GET `?q=`: `{id, title}` for a `@handle` or channel link. */
+    channel: '/api/channel',
 } as const;

@@ -54,7 +54,9 @@ Never run remote wrangler commands (`--remote`, `deploy`, `secret put`). Nothing
     `elements/*-screen.element.ts`. `styles.ts` holds what screens share.
 -   `src/router.ts`: spa-router-vir routes `/` (Feed), `/subscriptions`, `/queue` (tabs),
     `/settings`, `/about` (drawer).
--   `src/worker/`: Cloudflare Worker: https redirect, `/api/health`, security headers, static assets.
+-   `src/worker/`: Cloudflare Worker: https redirect, `/api/health`, `/api/channel?q=`, security
+    headers, static assets. `upstream.ts` is the only way to reach YouTube (fixed hosts, checked
+    redirects, timeout); tests inject a fake.
     The CSP is tight (`default-src` and `connect-src` are `'self'`); an issue that needs YouTube
     frames, scripts or thumbnails widens only that directive, with a test.
 -   `src/sw.ts`: workbox service worker for the app shell only (precached assets, network-first
