@@ -7,6 +7,7 @@ import {
     userTimezone,
 } from 'date-vir';
 import {css, defineElement, html, listen} from 'element-vir';
+import {createFeedFilter} from '../../data/feed-filters.js';
 import {
     groupByDay,
     isPlayed,
@@ -212,6 +213,7 @@ export const FeedScreen = defineElement()({
         const episodes = selectFeedEpisodes({
             library,
             channelId,
+            include: createFeedFilter(library),
         });
         const unplayed = unplayedIds({
             library,
@@ -319,8 +321,18 @@ export const FeedScreen = defineElement()({
                     </p>
                 `;
             }
+            const isAllFiltered = !!selectFeedEpisodes({
+                library,
+                channelId,
+            }).length;
             return html`
-                <p class="card">${isRefreshing ? 'Refreshing…' : 'No episodes yet.'}</p>
+                <p class="card">
+                    ${isAllFiltered
+                        ? 'Your filters in Settings hide every episode here.'
+                        : isRefreshing
+                          ? 'Refreshing…'
+                          : 'No episodes yet.'}
+                </p>
             `;
         }
 
