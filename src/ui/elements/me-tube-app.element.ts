@@ -4,6 +4,7 @@ import {apiPaths, appName, repoUrl} from '../../data/app-info.js';
 import {goTo, router, screenForRoute, type AppRoute, type Screen} from '../../router.js';
 import {buildInfo} from '../build-info.js';
 import {getLibraryStore} from '../storage.js';
+import {getSubscriptions} from '../subscriptions.js';
 import {FeedScreen} from './feed-screen.element.js';
 import {QueueScreen} from './queue-screen.element.js';
 import {SettingsScreen} from './settings-screen.element.js';
@@ -183,6 +184,8 @@ export const MeTubeApp = defineElement()({
         };
     },
     init({state, updateState}) {
+        /** Cached data renders right away; each channel merges in as it answers. */
+        void getSubscriptions().refreshOnLaunch();
         state.runtime.removeLibraryListener = getLibraryStore().subscribe(() => {
             updateState({
                 libraryRevision: state.libraryRevision + 1,
