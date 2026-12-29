@@ -1,0 +1,90 @@
+# CLAUDE.md: MeTube agent handbook
+
+MeTube is a phone-first PWA that reads YouTube channel feeds: choose channels, open a chronological
+feed, play an episode. Start with `README.md`. Work items are GitHub issues on `bdemann/me-tube`
+(tracker: #1). It follows the same stack and conventions as the sibling apps `run` and
+`shopping-list`.
+
+## Commands (read this before running anything)
+
+Every Bash call is a fresh shell and the default Node (22.x) is rejected by virmator. Put Node 24
+first on `PATH`:
+
+```bash
+export PATH=$HOME/.nvm/versions/node/v24.20.0/bin:$PATH && npm run test:all
+```
+
+| Command                 | What it does                                                        |
+| ----------------------- | ------------------------------------------------------------------- |
+| `npm start`             | Vite dev server on http://localhost:5173 (no Worker)                |
+| `npm run build`         | Production build to `dist/` (includes manifest + service worker)    |
+| `npm run test:all`      | compile, then coverage tests, no-eval, spelling, format, deps, lint |
+| `npm test`              | Unit tests only (`src/**/*.test.ts`, node:test via tsx)             |
+| `npm run test:coverage` | Tests with c8; **100% per file** is enforced for `src/data`         |
+| `npm run test:e2e`      | Builds, then Playwright against `wrangler dev` at 360px wide        |
+| `npm run format`        | Prettier write                                                      |
+| `npm run lint`          | ESLint with `--fix`; **always run `npm run format` after it**       |
+
+**Never** run bare `virmator`, `npx virmator`, or `virmator <anything> --help`: it infinite-loops and
+eats all memory. Never run `virmator init` (it clobbers `package.json`). Use the npm scripts.
+
+**`npm run test:all`, `npm run build` and `npm run test:e2e` must pass before opening a PR.**
+`npm run compile` writes `tsc` output into `dist/`, so run `npm run build` again afterwards before
+serving `dist/`.
+
+### Running the real thing
+
+```bash
+npm run build
+npx wrangler dev --host localhost:8799 --port 8799   # http://localhost:8799, Worker + assets
+```
+
+Never run remote wrangler commands (`--remote`, `deploy`, `secret put`). Nothing deploys yet (#12).
+
+### Installing a just-published package
+
+`.npmrc` sets `min-release-age=5` (days), and npm 11 ignores its exclude list. For a fresh
+`@bdemann/*` or electrovir package only, add `--min-release-age=0` to that one install command.
+
+## Architecture
+
+-   `src/data/`: pure logic and shapes, tested to 100%. No DOM. Shared with the Worker.
+-   `src/ui/`: element-vir 27 elements. `elements/me-tube-app.element.ts` is the shell (header,
+    app-kit `BottomNav` and `SlideDrawer`, `AboutPage`); each screen has its own
+    `elements/*-screen.element.ts`. `styles.ts` holds what screens share.
+-   `src/router.ts`: spa-router-vir routes `/` (Feed), `/subscriptions`, `/queue` (tabs),
+    `/settings`, `/about` (drawer).
+-   `src/worker/`: Cloudflare Worker: https redirect, `/api/health`, security headers, static assets.
+    The CSP is tight (`default-src` and `connect-src` are `'self'`); an issue that needs YouTube
+    frames, scripts or thumbnails widens only that directive, with a test.
+-   `src/sw.ts`: workbox service worker for the app shell only (precached assets, network-first
+    pages, never `/api`, nothing from other sites).
+-   `www-static/`: `index.css` (design tokens) and icons. `art/icon.svg` is the icon source.
+
+## Conventions
+
+-   **Android first**; iPhone must work acceptably. Check layouts at 360px.
+-   All library data stays in the browser. No accounts, sync or server-side storage.
+-   **Personal data never goes in logs:** no channels, episodes, watch history, URLs or search text,
+    in the browser console or the Worker.
+-   Calm UI: flat opaque surfaces, stable layouts, no blur, carousels or nagging. Colors only
+    through the `--me-*` CSS vars in `www-static/index.css` (light and dark); `--kit-*` themes
+    app-kit.
+-   Workers forbid `new Function`, so the Worker may not use date-vir, url-vir's `parseUrl` or
+    object-shape-tester's compiled checks (`npm run test:no-eval` catches this).
+-   Time: `new Date` is banned by lint (`@virmator/no-raw-date`); use date-vir in the UI, ISO strings
+    and `Date.parse` in `src/data`.
+-   Tests: `*.test.ts` next to the source, `describe` from `node:test`, `assert` / `itCases` from
+    `@augment-vir/assert` / `@augment-vir/test`. Browser tests are `e2e/*.e2e.ts`.
+-   Lint rule `@virmator/prefer-params-object`: more than 3 params, or 2+ of the same type, take one
+    destructured object. Lint `--fix` rewrites sort comparators `(a, b)` into an object param and
+    breaks them; write comparators inline.
+-   Element state is read-only; keep mutable handles (unsubscribe, timers) in a `runtime` object.
+    State/input names must not clash with `HTMLElement` / Lit members (`title`, `update`, ...).
+-   Add new words to `cspell.config.cjs`.
+
+## Working model
+
+Opus plans and reviews (`model:opus`). Sonnet agents implement one issue each (`model:sonnet`) from
+the issue text, on a branch `issue-<n>-<slug>`, and open a PR that says `Closes #<n>`. Issues that
+need Benjamin (accounts, secrets, decisions) are `needs:benjamin`.

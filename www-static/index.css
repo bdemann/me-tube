@@ -1,0 +1,53 @@
+/* Design tokens. Elements use these vars, never raw colors. */
+:root {
+    color-scheme: light dark;
+    --me-bg: #f4f4f7;
+    --me-surface: #ffffff;
+    --me-text: #1e2030;
+    --me-muted: #5d6072;
+    --me-border: #d5d6df;
+    --me-accent: #3d4a8f;
+    --me-on-accent: #ffffff;
+    --me-danger: #b23a2e;
+    --me-focus: #1a5fd0;
+
+    /* @bdemann/app-kit colors. */
+    --kit-accent: var(--me-accent);
+    --kit-on-accent: var(--me-on-accent);
+    --kit-text: var(--me-text);
+    --kit-muted-text: var(--me-muted);
+    --kit-surface: var(--me-surface);
+    --kit-field: var(--me-surface);
+    --kit-border: var(--me-border);
+    --kit-focus: var(--me-focus);
+    --kit-error: var(--me-danger);
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --me-bg: #14151c;
+        --me-surface: #1e202a;
+        --me-text: #e8e9f0;
+        --me-muted: #a0a3b5;
+        --me-border: #363949;
+        --me-accent: #9aa7f0;
+        --me-on-accent: #12142a;
+        --me-danger: #ef7d70;
+        --me-focus: #7fb0ff;
+        --kit-scrim: rgba(0, 0, 0, 0.6);
+    }
+}
+
+html,
+body {
+    margin: 0;
+    background: var(--me-bg);
+    color: var(--me-text);
+    font-family:
+        system-ui,
+        -apple-system,
+        'Segoe UI',
+        sans-serif;
+    font-size: 16px;
+    line-height: 1.45;
+}
