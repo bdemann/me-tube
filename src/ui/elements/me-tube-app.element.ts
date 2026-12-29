@@ -1,11 +1,12 @@
 import {AboutPage, BottomNav, SlideDrawer} from '@bdemann/app-kit/ui';
-import {css, defineElement, html, listen, type HtmlInterpolation} from 'element-vir';
+import {css, defineElement, html, listen, repeat, type HtmlInterpolation} from 'element-vir';
 import {apiPaths, appName, repoUrl} from '../../data/app-info.js';
 import {goTo, router, screenForRoute, type AppRoute, type Screen} from '../../router.js';
 import {buildInfo} from '../build-info.js';
 import {getLibraryStore} from '../storage.js';
 import {getSubscriptions} from '../subscriptions.js';
 import {FeedScreen} from './feed-screen.element.js';
+import {PlayerScreen} from './player-screen.element.js';
 import {QueueScreen} from './queue-screen.element.js';
 import {SettingsScreen} from './settings-screen.element.js';
 import {SubscriptionsScreen} from './subscriptions-screen.element.js';
@@ -52,8 +53,24 @@ async function fetchLatestCommit(): Promise<string | undefined> {
     }
 }
 
-function renderScreen(screen: Screen): HtmlInterpolation {
-    if (screen === 'subscriptions') {
+function renderScreen({
+    screen,
+    videoId,
+}: Readonly<{screen: Screen; videoId: string}>): HtmlInterpolation {
+    if (screen === 'watch') {
+        /** Keyed, so another video gets a fresh player. */
+        return repeat(
+            [videoId],
+            (id) => id,
+            (id) => {
+                return html`
+                    <${PlayerScreen.assign({
+                        videoId: id,
+                    })}></${PlayerScreen}>
+                `;
+            },
+        );
+    } else if (screen === 'subscriptions') {
         return html`
             <${SubscriptionsScreen}></${SubscriptionsScreen}>
         `;
@@ -237,7 +254,12 @@ export const MeTubeApp = defineElement()({
                       <p class="storage-problem" role="alert">${storageProblem}</p>
                   `
                 : ''}
-            <main>${renderScreen(screen)}</main>
+            <main>
+                ${renderScreen({
+                    screen,
+                    videoId: state.route.paths[1] || '',
+                })}
+            </main>
             <${BottomNav.assign({
                 tabs: navTabs,
                 currentId: screen,

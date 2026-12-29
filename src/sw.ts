@@ -24,11 +24,15 @@ precacheAndRoute(self.__WB_MANIFEST);
 
 /**
  * Page loads: network first so new headers and HTML always win; the cached shell only opens when
- * the network is slow or offline. The API is never cached.
+ * the network is slow or offline. The API and other sites (YouTube) are never cached.
  */
 registerRoute(
     ({request, url}) => {
-        return request.mode === 'navigate' && !/^\/api(\/|$)/.test(url.pathname);
+        return (
+            request.mode === 'navigate' &&
+            url.origin === globalThis.location.origin &&
+            !/^\/api(\/|$)/.test(url.pathname)
+        );
     },
     new NetworkFirst({
         cacheName: 'pages',
