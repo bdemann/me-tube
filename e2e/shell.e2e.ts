@@ -134,3 +134,16 @@ test('can be installed and registers its service worker', async ({page}) => {
     });
     expect(scriptUrl).toContain('/sw.js');
 });
+
+test('a fresh install opens offline after one visit', async ({page, context}) => {
+    await page.goto('/');
+    await page.evaluate(async () => {
+        await navigator.serviceWorker.ready;
+    });
+    await context.setOffline(true);
+    await page.reload();
+    await expectScreen(page, 'Feed');
+    /** A route never visited online uses the same shell. */
+    await page.goto('/settings');
+    await expectScreen(page, 'Settings');
+});

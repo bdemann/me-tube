@@ -39,7 +39,30 @@ npm run build
 npx wrangler dev --host localhost:8799 --port 8799   # http://localhost:8799, Worker + assets
 ```
 
-Never run remote wrangler commands (`--remote`, `deploy`, `secret put`). Nothing deploys yet (#12).
+Never run remote wrangler commands (`--remote`, `deploy`, `secret put`); CI deploys (below).
+
+## Deploy
+
+`.github/workflows/deploy.yml` runs on every push to `main` (and by hand:
+`gh workflow run deploy`). It runs `test:all` and `build`, then `wrangler deploy` with the commit, to
+the `metube.demann.family` custom domain in `wrangler.jsonc`. It is skipped unless the repo variable
+`CLOUDFLARE_DEPLOY` is `true`. `/api/health` and the About page show the deployed commit.
+
+**Rollback:** the owner runs `npx wrangler rollback` for an immediate switch to the previous
+version, then reverts the bad PR (a PR too), because the next merge deploys `main` again. Reverting
+alone also works: merging the revert redeploys. Installed apps pick up the change on their next
+online visit. A rollback does not undo library data, so never revert past a library version bump
+(the older app would treat the data as newer and not load it).
+
+**Owner-only setup, once:**
+
+1. Add the repo secrets `CLOUDFLARE_API_TOKEN` (the "Edit Cloudflare Workers" token template,
+   including the `demann.family` zone) and `CLOUDFLARE_ACCOUNT_ID`
+   (`gh secret set <name>`, which prompts for the value).
+2. Check that the `demann.family` zone is on that account and has no existing DNS record for
+   `metube`; the first deploy creates the custom domain's record and certificate.
+3. `gh variable set CLOUDFLARE_DEPLOY --body true`, then `gh workflow run deploy`.
+4. Run the phone smoke test in [`docs/release-checklist.md`](docs/release-checklist.md).
 
 ### Installing a just-published package
 
@@ -69,7 +92,8 @@ Never run remote wrangler commands (`--remote`, `deploy`, `secret put`). Nothing
     The CSP is tight (`default-src` and `connect-src` are `'self'`); an issue that needs YouTube
     frames, scripts or thumbnails widens only that directive, with a test.
 -   `src/sw.ts`: workbox service worker for the app shell only (precached assets, network-first
-    pages, never `/api`, nothing from other sites).
+    pages, never `/api`, nothing from other sites). Install also fetches `/`, and every page is
+    cached under that one key, so a fresh install opens offline on any route.
 -   `www-static/`: `index.css` (design tokens) and icons. `art/icon.svg` is the icon source.
 
 ## Conventions
