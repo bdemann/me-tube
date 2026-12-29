@@ -1,8 +1,9 @@
 import {type FullSpaRoute, PathTree, SpaRouter} from 'spa-router-vir';
+import {isVideoId} from './data/youtube.js';
 
 /**
  * Pages: `/` (Feed), `/subscriptions`, `/queue` (the three tabs), `/settings` and `/about` (from
- * the drawer). Unknown paths are sanitized back to `/`.
+ * the drawer) and `/watch/<videoId>` (the player). Unknown paths are sanitized back to `/`.
  */
 const pathTree = new PathTree({
     allowBare: true,
@@ -11,6 +12,12 @@ const pathTree = new PathTree({
         queue: {},
         settings: {},
         about: {},
+        watch: {
+            allowBare: true,
+            children: {
+                ':videoId': {},
+            },
+        },
     },
 });
 
@@ -19,16 +26,19 @@ export type AppPaths = typeof pathTree.PathsType;
 export type AppRoute = FullSpaRoute<AppPaths, undefined, undefined>;
 
 export const router = new SpaRouter<AppPaths, undefined, undefined>({
+    /** PRIVACY: its "route sanitized" warning would log video IDs. */
+    disableWarnings: true,
     sanitizeRoute(rawRoute) {
+        const paths = pathTree.sanitizePaths(rawRoute.paths);
         return {
-            paths: pathTree.sanitizePaths(rawRoute.paths),
+            paths: paths[0] === 'watch' && !isVideoId(paths[1] || '') ? [] : paths,
             search: undefined,
             hash: undefined,
         };
     },
 });
 
-export type Screen = 'feed' | 'subscriptions' | 'queue' | 'settings' | 'about';
+export type Screen = 'feed' | 'subscriptions' | 'queue' | 'settings' | 'about' | 'watch';
 
 /** Which screen a route shows. */
 export function screenForRoute(route: Readonly<Pick<AppRoute, 'paths'>>): Screen {

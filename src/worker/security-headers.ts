@@ -18,8 +18,12 @@ export const securityHeaders = {
          * observavir, which uses object-shape-tester's compiled (new Function) checks. Without it
          * the app fails to render. Inline scripts stay blocked; scripts still load only from self.
          * Revisit if object-shape-tester gains a non-compiled checking mode.
+         *
+         * Youtube.com serves the IFrame player API and the widget script it loads.
          */
-        "script-src 'self' 'unsafe-eval'",
+        "script-src 'self' 'unsafe-eval' https://www.youtube.com",
+        /** The embedded episode player. */
+        'frame-src https://www.youtube.com',
         /** The browser only talks to this app's own Worker. */
         "connect-src 'self'",
         "base-uri 'self'",

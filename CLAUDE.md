@@ -57,8 +57,12 @@ Never run remote wrangler commands (`--remote`, `deploy`, `secret put`). Nothing
 -   `src/ui/`: element-vir 27 elements. `elements/me-tube-app.element.ts` is the shell (header,
     app-kit `BottomNav` and `SlideDrawer`, `AboutPage`); each screen has its own
     `elements/*-screen.element.ts`. `styles.ts` holds what screens share.
+-   Player: `openEpisode` (`src/ui/open-episode.ts`) is the one way in and never auto-plays or
+    advances. Resume and played rules are in `src/data/playback.ts`, saving and teardown in
+    `playback-session.ts`; `src/ui/youtube-player.ts` is the only code that talks to YouTube's
+    IFrame API. E2e tests serve a fake `YT.Player` and never load real YouTube.
 -   `src/router.ts`: spa-router-vir routes `/` (Feed), `/subscriptions`, `/queue` (tabs),
-    `/settings`, `/about` (drawer).
+    `/settings`, `/about` (drawer), `/watch/<videoId>` (player).
 -   `src/worker/`: Cloudflare Worker: https redirect, `/api/health`, `/api/channel?q=`, security
     headers, static assets. `upstream.ts` is the only way to reach YouTube (fixed hosts, checked
     redirects, timeout); tests inject a fake.

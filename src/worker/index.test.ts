@@ -104,6 +104,20 @@ describe('handleRequest', () => {
                 .map((part) => part.trim())
                 .find((part) => part.startsWith('connect-src'));
             assert.strictEquals(connect, "connect-src 'self'");
+            const directives = csp.split(';').map((part) => part.trim());
+            assert.strictEquals(
+                directives.find((part) => part.startsWith('script-src')),
+                "script-src 'self' 'unsafe-eval' https://www.youtube.com",
+            );
+            assert.strictEquals(
+                directives.find((part) => part.startsWith('frame-src')),
+                'frame-src https://www.youtube.com',
+            );
+            /** YouTube embeds fail without a referrer. */
+            assert.strictEquals(
+                response.headers.get('Referrer-Policy'),
+                'strict-origin-when-cross-origin',
+            );
             const images = csp
                 .split(';')
                 .map((part) => part.trim())
