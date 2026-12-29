@@ -104,6 +104,27 @@ describe('handleRequest', () => {
                 .map((part) => part.trim())
                 .find((part) => part.startsWith('connect-src'));
             assert.strictEquals(connect, "connect-src 'self'");
+            const images = csp
+                .split(';')
+                .map((part) => part.trim())
+                .find((part) => part.startsWith('img-src'));
+            assert.strictEquals(
+                images,
+                [
+                    "img-src 'self' https://i.ytimg.com",
+                    ...[
+                        1,
+                        2,
+                        3,
+                        4,
+                        5,
+                        6,
+                        7,
+                        8,
+                        9,
+                    ].map((index) => `https://i${index}.ytimg.com`),
+                ].join(' '),
+            );
         }
     });
 });

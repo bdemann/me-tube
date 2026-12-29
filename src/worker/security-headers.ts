@@ -2,6 +2,17 @@
 export const securityHeaders = {
     'Content-Security-Policy': [
         "default-src 'self'",
+        /** Episode thumbnails come straight from YouTube's image hosts. */
+        [
+            "img-src 'self'",
+            'https://i.ytimg.com',
+            ...Array.from(
+                {
+                    length: 9,
+                },
+                (unused, index) => `https://i${index + 1}.ytimg.com`,
+            ),
+        ].join(' '),
         /**
          * `'unsafe-eval'` is required by the UI stack: element-vir checks state observables with
          * observavir, which uses object-shape-tester's compiled (new Function) checks. Without it
