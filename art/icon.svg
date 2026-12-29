@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+    <rect width="512" height="512" fill="#3d4a8f" />
+    <!-- A play triangle over two feed lines, inside the maskable safe zone. -->
+    <path d="M190 116 L360 208 L190 300 Z" fill="#f2b84b" />
+    <rect x="136" y="332" width="240" height="30" rx="15" fill="#ffffff" />
+    <rect x="136" y="386" width="160" height="30" rx="15" fill="#ffffff" />
+</svg>
