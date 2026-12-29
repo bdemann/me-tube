@@ -9,3 +9,11 @@ test('the channel lookup refuses links that are not channels', async ({request})
         ok: false,
     });
 });
+
+test('the feed refuses a bad channel ID', async ({request}) => {
+    const response = await request.get('/api/feed?channelId=nope');
+    expect(response.status()).toBe(400);
+    expect(await response.json()).toMatchObject({
+        ok: false,
+    });
+});

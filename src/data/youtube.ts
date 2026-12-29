@@ -6,9 +6,14 @@ const youtubeHostnames = new Set([
 ]);
 
 const channelIdPattern = /^UC[\w-]{22}$/;
+const videoIdPattern = /^[\w-]{11}$/;
 
 export function isChannelId(value: string): boolean {
     return channelIdPattern.test(value);
+}
+
+export function isVideoId(value: string): boolean {
+    return videoIdPattern.test(value);
 }
 
 /** True for a parsed URL on a YouTube host with no credentials or custom port. */

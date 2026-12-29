@@ -1,5 +1,6 @@
 import {apiPaths} from '../data/app-info.js';
 import {handleChannel} from './channel.js';
+import {handleFeed} from './feed.js';
 import {apiError, json} from './responses.js';
 import {withSecurityHeaders} from './security-headers.js';
 import {defaultUpstream, type Upstream} from './upstream.js';
@@ -52,6 +53,10 @@ const apiRoutes: ReadonlyMap<string, ApiHandler> = new Map<string, ApiHandler>([
     [
         apiPaths.channel,
         handleChannel,
+    ],
+    [
+        apiPaths.feed,
+        handleFeed,
     ],
 ]);
 

@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feed xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns:media="http://search.yahoo.com/mrss/" xmlns="http://www.w3.org/2005/Atom">
+ <link rel="self" href="http://www.youtube.com/feeds/videos.xml?channel_id=UC0123456789_0123456789-"/>
+ <yt:channelId>0123456789_0123456789-</yt:channelId>
+ <title>Example Channel</title>
+ <published>2020-01-01T00:00:00+00:00</published>
+ <entry>
+  <id>yt:video:regular_001</id>
+  <yt:videoId>regular_001</yt:videoId>
+  <yt:channelId>UC0123456789_0123456789-</yt:channelId>
+  <title>Tom &amp; Jerry: &quot;Part&quot; &lt;1&gt; &#39;x&#x27;</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=regular_001"/>
+  <author>
+   <name>Example Channel</name>
+  </author>
+  <published>2026-01-05T12:00:00+00:00</published>
+  <updated>2026-01-06T00:00:00+00:00</updated>
+  <media:group>
+   <media:title>Tom &amp; Jerry: &quot;Part&quot; &lt;1&gt; &#39;x&#x27;</media:title>
+   <media:content url="https://www.youtube.com/v/regular_001?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i3.ytimg.com/vi/regular_001/hqdefault.jpg" width="480" height="360"/>
+   <media:description>Example description &lt;entry&gt; /shorts/</media:description>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:short-vid-2</id>
+  <yt:videoId>short-vid-2</yt:videoId>
+  <yt:channelId>UC0123456789_0123456789-</yt:channelId>
+  <title>A short one</title>
+  <link rel="alternate" href="https://www.youtube.com/shorts/short-vid-2"/>
+  <author>
+   <name>Example Channel</name>
+  </author>
+  <published>2026-01-04T08:30:00+00:00</published>
+  <updated>2026-01-06T00:00:00+00:00</updated>
+  <media:group>
+   <media:title>A short one</media:title>
+   <media:content url="https://www.youtube.com/v/short-vid-2?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i3.ytimg.com/vi/short-vid-2/hqdefault.jpg" width="480" height="360"/>
+   <media:description>Example description &lt;entry&gt; /shorts/</media:description>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:regular_001</id>
+  <yt:videoId>regular_001</yt:videoId>
+  <yt:channelId>UC0123456789_0123456789-</yt:channelId>
+  <title>Repeated video</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=regular_001"/>
+  <author>
+   <name>Example Channel</name>
+  </author>
+  <published>2026-01-05T12:00:00+00:00</published>
+  <updated>2026-01-06T00:00:00+00:00</updated>
+  <media:group>
+   <media:title>Repeated video</media:title>
+   <media:content url="https://www.youtube.com/v/regular_001?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i3.ytimg.com/vi/regular_001/hqdefault.jpg" width="480" height="360"/>
+   <media:description>Example description &lt;entry&gt; /shorts/</media:description>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:bad id</id>
+  <yt:videoId>bad id</yt:videoId>
+  <yt:channelId>UC0123456789_0123456789-</yt:channelId>
+  <title>Invalid video ID</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=bad"/>
+  <author>
+   <name>Example Channel</name>
+  </author>
+  <published>2026-01-05T12:00:00+00:00</published>
+  <updated>2026-01-06T00:00:00+00:00</updated>
+  <media:group>
+   <media:title>Invalid video ID</media:title>
+   <media:content url="https://www.youtube.com/v/bad id?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i3.ytimg.com/vi/bad id/hqdefault.jpg" width="480" height="360"/>
+   <media:description>Example description &lt;entry&gt; /shorts/</media:description>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:untitled_03</id>
+  <yt:videoId>untitled_03</yt:videoId>
+  <yt:channelId>UC0123456789_0123456789-</yt:channelId>
+  <title>   </title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=untitled_03"/>
+  <author>
+   <name>Example Channel</name>
+  </author>
+  <published>2026-01-05T12:00:00+00:00</published>
+  <updated>2026-01-06T00:00:00+00:00</updated>
+  <media:group>
+   <media:title>   </media:title>
+   <media:content url="https://www.youtube.com/v/untitled_03?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i3.ytimg.com/vi/untitled_03/hqdefault.jpg" width="480" height="360"/>
+   <media:description>Example description &lt;entry&gt; /shorts/</media:description>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:date_bad_04</id>
+  <yt:videoId>date_bad_04</yt:videoId>
+  <yt:channelId>UC0123456789_0123456789-</yt:channelId>
+  <title>Bad date</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=date_bad_04"/>
+  <author>
+   <name>Example Channel</name>
+  </author>
+  <published>yesterday</published>
+  <updated>2026-01-06T00:00:00+00:00</updated>
+  <media:group>
+   <media:title>Bad date</media:title>
+   <media:content url="https://www.youtube.com/v/date_bad_04?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i3.ytimg.com/vi/date_bad_04/hqdefault.jpg" width="480" height="360"/>
+   <media:description>Example description &lt;entry&gt; /shorts/</media:description>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:date_bad_05</id>
+  <yt:videoId>date_bad_05</yt:videoId>
+  <yt:channelId>UC0123456789_0123456789-</yt:channelId>
+  <title>Impossible date</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=date_bad_05"/>
+  <author>
+   <name>Example Channel</name>
+  </author>
+  <published>2026-13-45T99:00:00+00:00</published>
+  <updated>2026-01-06T00:00:00+00:00</updated>
+  <media:group>
+   <media:title>Impossible date</media:title>
+   <media:content url="https://www.youtube.com/v/date_bad_05?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i3.ytimg.com/vi/date_bad_05/hqdefault.jpg" width="480" height="360"/>
+   <media:description>Example description &lt;entry&gt; /shorts/</media:description>
+  </media:group>
+ </entry>
+ <entry>
+  <id>yt:video:foreign_006</id>
+  <yt:videoId>foreign_006</yt:videoId>
+  <yt:channelId>UC9999999999999999999999</yt:channelId>
+  <title>Another channel</title>
+  <link rel="alternate" href="https://www.youtube.com/watch?v=foreign_006"/>
+  <author>
+   <name>Example Channel</name>
+  </author>
+  <published>2026-01-05T12:00:00+00:00</published>
+  <updated>2026-01-06T00:00:00+00:00</updated>
+  <media:group>
+   <media:title>Another channel</media:title>
+   <media:content url="https://www.youtube.com/v/foreign_006?version=3" type="application/x-shockwave-flash" width="640" height="390"/>
+   <media:thumbnail url="https://i3.ytimg.com/vi/foreign_006/hqdefault.jpg" width="480" height="360"/>
+   <media:description>Example description &lt;entry&gt; /shorts/</media:description>
+  </media:group>
+ </entry>
+</feed>
