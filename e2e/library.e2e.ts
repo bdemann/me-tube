@@ -27,9 +27,9 @@ for (const [
         undefined,
     ],
     [
-        'unreadable data is reported and left alone',
+        'damaged data is reported and not rewritten by loading',
         '{broken',
-        'could not be read',
+        'set aside',
     ],
     [
         'a newer library is reported and left alone',

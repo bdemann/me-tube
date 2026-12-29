@@ -62,46 +62,89 @@ describe(LibraryStore.name, () => {
         assert.isTrue(readyLibrary(second).settings.hideShorts);
     });
 
-    it('never overwrites unreadable data', () => {
-        for (const [
-            text,
-            reason,
-        ] of [
-            [
-                'junk',
-                'malformed',
-            ],
-            [
-                '',
-                'malformed',
-            ],
-            [
-                '{"version":99}',
-                'future-version',
-            ],
-        ] as const) {
-            const backend = createMemoryBackend(text);
-            const store = new LibraryStore(backend);
-            assert.deepEquals(store.getState(), {
-                status: 'unreadable',
-                reason,
-            });
-            assert.deepEquals(store.update(hidePlayed), {
-                ok: false,
-                reason,
-            });
-            assert.strictEquals(backend.read(), text);
-        }
+    function createBackupBackend(initial: string) {
+        const backups: string[] = [];
+        return {
+            ...createMemoryBackend(initial),
+            backups,
+            backup(text: string) {
+                backups.push(text);
+            },
+        };
+    }
+
+    function isSalvaged(store: Readonly<LibraryStore>): boolean {
+        const state = store.getState();
+        return state.status === 'ready' && state.salvaged;
+    }
+
+    it('never overwrites data from a newer version', () => {
+        const text = '{"version":99}';
+        const backend = createBackupBackend(text);
+        const store = new LibraryStore(backend);
+        assert.deepEquals(store.getState(), {
+            status: 'unreadable',
+            reason: 'future-version',
+        });
+        assert.deepEquals(store.update(hidePlayed), {
+            ok: false,
+            reason: 'future-version',
+        });
+        assert.strictEquals(backend.read(), text);
+        assert.deepEquals(backend.backups, []);
     });
 
-    it('lets a confirmed replacement overwrite unreadable data', () => {
-        const backend = createMemoryBackend('junk');
+    it('salvages damaged data and backs it up before the first write', () => {
+        const backend = createBackupBackend('junk');
+        const store = new LibraryStore(backend);
+        assert.deepEquals(store.getState(), {
+            status: 'ready',
+            library: emptyLibrary(),
+            salvaged: true,
+        });
+        store.update((library) => library);
+        assert.strictEquals(backend.read(), 'junk');
+        assert.deepEquals(backend.backups, []);
+
+        store.update(hidePlayed);
+        store.update((library) => {
+            return {
+                ...library,
+                settings: {
+                    ...library.settings,
+                    hideShorts: true,
+                },
+            };
+        });
+        assert.deepEquals(backend.backups, ['junk']);
+        assert.isTrue(readyLibrary(store).settings.hidePlayed);
+        assert.isTrue(isSalvaged(store));
+        assert.isFalse(isSalvaged(new LibraryStore(backend)));
+    });
+
+    it('does not write when the backup fails', () => {
+        const backend = {
+            ...createMemoryBackend('junk'),
+            backup() {
+                throw new Error('full');
+            },
+        };
+        assert.deepEquals(new LibraryStore(backend).update(hidePlayed), {
+            ok: false,
+            reason: 'write-failed',
+        });
+        assert.strictEquals(backend.read(), 'junk');
+    });
+
+    it('backs up damaged data before a confirmed replacement', () => {
+        const backend = createBackupBackend('junk');
         const store = new LibraryStore(backend);
         assert.deepEquals(store.replace(emptyLibrary()), {
             ok: true,
         });
+        assert.deepEquals(backend.backups, ['junk']);
         assert.strictEquals(backend.read(), serializeLibrary(emptyLibrary()));
-        assert.strictEquals(store.getState().status, 'ready');
+        assert.isFalse(isSalvaged(store));
     });
 
     it('keeps the old library when the write fails', () => {

@@ -1,5 +1,5 @@
 import {type Library} from './library-shapes.js';
-import {emptyLibrary, parseLibrary, serializeLibrary} from './library.js';
+import {emptyLibrary, parseLibrary, salvageLibrary, serializeLibrary} from './library.js';
 
 /** Where the one library document lives. The browser uses localStorage (`src/ui/storage.ts`). */
 export type LibraryBackend = {
@@ -7,6 +7,8 @@ export type LibraryBackend = {
     read: () => string | undefined;
     /** Must either store all of `text` or throw and keep the old value. */
     write: (text: string) => void;
+    /** Sets aside a damaged document before it is overwritten. Keeps the first copy. May throw. */
+    backup?: (text: string) => void;
 };
 
 export function createMemoryBackend(initial?: string): LibraryBackend {
@@ -21,10 +23,11 @@ export function createMemoryBackend(initial?: string): LibraryBackend {
     };
 }
 
-export type LoadProblem = 'malformed' | 'future-version' | 'read-failed';
+export type LoadProblem = 'future-version' | 'read-failed';
 
 export type LibraryState =
-    | {status: 'ready'; library: Library}
+    /** `salvaged`: parts of the stored document were unreadable and are not in `library`. */
+    | {status: 'ready'; library: Library; salvaged: boolean}
     /** Something is stored but cannot be used. It is left as it is. */
     | {status: 'unreadable'; reason: LoadProblem};
 
@@ -46,17 +49,27 @@ function load(backend: Readonly<LibraryBackend>): LibraryState {
         return {
             status: 'ready',
             library: emptyLibrary(),
+            salvaged: false,
         };
     }
     const result = parseLibrary(text);
-    return result.ok
+    if (result.ok) {
+        return {
+            status: 'ready',
+            library: result.library,
+            salvaged: false,
+        };
+    }
+    const salvage = salvageLibrary(text);
+    return salvage
         ? {
               status: 'ready',
-              library: result.library,
+              library: salvage.library,
+              salvaged: true,
           }
         : {
               status: 'unreadable',
-              reason: result.reason,
+              reason: 'future-version',
           };
 }
 
@@ -86,8 +99,18 @@ export class LibraryStore {
      * return a new object rather than mutate, or the same one for "nothing to do".
      */
     public update(change: (library: Readonly<Library>) => Library): UpdateResult {
+        /** The notice stays for this visit, even once the clean library has been saved. */
+        const wasSalvaged = this.state.status === 'ready' && this.state.salvaged;
         const current = load(this.backend);
-        this.setState(current);
+        const salvaged = wasSalvaged || (current.status === 'ready' && current.salvaged);
+        this.setState(
+            current.status === 'ready'
+                ? {
+                      ...current,
+                      salvaged,
+                  }
+                : current,
+        );
         if (current.status === 'unreadable') {
             return {
                 ok: false,
@@ -99,7 +122,10 @@ export class LibraryStore {
             ? {
                   ok: true,
               }
-            : this.save(next);
+            : this.save({
+                  library: next,
+                  salvaged,
+              });
     }
 
     /**
@@ -107,10 +133,16 @@ export class LibraryStore {
      * such as restoring a backup.
      */
     public replace(library: Readonly<Library>): UpdateResult {
-        return this.save(library);
+        return this.save({
+            library,
+            salvaged: false,
+        });
     }
 
-    protected save(library: Readonly<Library>): UpdateResult {
+    protected save({
+        library,
+        salvaged,
+    }: Readonly<{library: Readonly<Library>; salvaged: boolean}>): UpdateResult {
         let text: string;
         try {
             text = serializeLibrary(library);
@@ -121,6 +153,14 @@ export class LibraryStore {
             };
         }
         try {
+            /** No write unless a damaged original is safely set aside first. */
+            const stored = this.backend.read();
+            if (stored != undefined) {
+                const result = parseLibrary(stored);
+                if (!result.ok && result.reason === 'malformed') {
+                    this.backend.backup?.(stored);
+                }
+            }
             this.backend.write(text);
         } catch {
             return {
@@ -132,6 +172,7 @@ export class LibraryStore {
         this.setState({
             status: 'ready',
             library: JSON.parse(text) as Library,
+            salvaged,
         });
         return {
             ok: true,

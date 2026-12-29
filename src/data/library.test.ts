@@ -2,7 +2,13 @@ import {assert} from '@augment-vir/assert';
 import {itCases} from '@augment-vir/test';
 import {describe, it} from 'node:test';
 import {type Episode, type Library} from './library-shapes.js';
-import {emptyLibrary, mergeFeed, parseLibrary, serializeLibrary} from './library.js';
+import {
+    emptyLibrary,
+    mergeFeed,
+    parseLibrary,
+    salvageLibrary,
+    serializeLibrary,
+} from './library.js';
 
 const channelId = `UC${'a'.repeat(22)}`;
 const otherChannelId = `UC${'b'.repeat(22)}`;
@@ -258,6 +264,145 @@ describe(serializeLibrary.name, () => {
                 ...emptyLibrary(),
                 queue: ['video000009'],
             });
+        });
+    });
+});
+
+describe(salvageLibrary.name, () => {
+    function salvage(part: Readonly<Record<string, unknown>>) {
+        const result = salvageLibrary(
+            JSON.stringify({
+                ...fullLibrary(),
+                ...part,
+            }),
+        );
+        assert.isDefined(result);
+        assert.isTrue(parseLibrary(JSON.stringify(result.library)).ok);
+        return result;
+    }
+
+    it('returns a valid library unchanged', () => {
+        assert.deepEquals(salvage({}), {
+            library: fullLibrary(),
+            droppedCount: 0,
+        });
+    });
+
+    it('leaves a newer version alone', () => {
+        assert.isUndefined(salvageLibrary('{"version":2}'));
+    });
+
+    it('salvages nothing from documents it cannot understand', () => {
+        for (const text of [
+            '{',
+            '[]',
+            '{}',
+            '{"version":0}',
+        ]) {
+            assert.deepEquals(salvageLibrary(text), {
+                library: emptyLibrary(),
+                droppedCount: 1,
+            });
+        }
+    });
+
+    it('strips unknown fields without dropping anything', () => {
+        const library = fullLibrary();
+        assert.deepEquals(
+            salvage({
+                extra: 1,
+                channels: {
+                    [channelId]: {
+                        ...library.channels[channelId],
+                        extra: 1,
+                    },
+                },
+            }),
+            {
+                library,
+                droppedCount: 0,
+            },
+        );
+    });
+
+    it('drops bad channels and everything that depended on them', () => {
+        const {library, droppedCount} = salvage({
+            channels: {
+                [channelId]: 'junk',
+            },
+        });
+        assert.deepEquals(library, {
+            ...emptyLibrary(),
+            settings: fullLibrary().settings,
+        });
+        assert.strictEquals(droppedCount, 4);
+    });
+
+    it('keeps the good episodes and watch states', () => {
+        const full = fullLibrary();
+        const {library, droppedCount} = salvage({
+            episodes: {
+                ...full.episodes,
+                video000002: episode({
+                    id: 'video000002',
+                    thumbnailUrl: 'nope',
+                }),
+                video000003: episode(),
+            },
+            watch: {
+                ...full.watch,
+                video000002: {
+                    played: true,
+                    positionSeconds: 0,
+                },
+            },
+        });
+        assert.deepEquals(library, full);
+        assert.strictEquals(droppedCount, 3);
+    });
+
+    it('drops dangling and repeated queue entries', () => {
+        const {library, droppedCount} = salvage({
+            queue: [
+                'video000001',
+                'video000009',
+                7,
+                'video000001',
+            ],
+        });
+        assert.deepEquals(library.queue, ['video000001']);
+        assert.strictEquals(droppedCount, 3);
+    });
+
+    it('defaults settings one field at a time', () => {
+        const {library, droppedCount} = salvage({
+            settings: {
+                hidePlayed: true,
+                minimumMinutes: -1,
+            },
+        });
+        assert.deepEquals(library.settings, {
+            hidePlayed: true,
+            hideShorts: false,
+            minimumMinutes: 0,
+        });
+        assert.strictEquals(droppedCount, 1);
+    });
+
+    it('counts sections of the wrong type', () => {
+        const {library, droppedCount} = salvage({
+            watch: [],
+            queue: {},
+            settings: 1,
+        });
+        assert.deepEquals(library.watch, {});
+        assert.strictEquals(droppedCount, 3);
+    });
+
+    it('treats missing sections as empty', () => {
+        assert.deepEquals(salvageLibrary('{"version":1}'), {
+            library: emptyLibrary(),
+            droppedCount: 0,
         });
     });
 });

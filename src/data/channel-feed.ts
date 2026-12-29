@@ -28,7 +28,8 @@ export type RecentFeed = {
     episodes: FeedEpisode[];
 };
 
-const isoDateTimePattern = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
+export const isoDateTimePattern =
+    /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
 const thumbnailUrlPattern = /^https:\/\/i\d*\.ytimg\.com\/\S+$/;
 
 /** The text of the first `<name>` element that has no attributes. */

@@ -1,3 +1,5 @@
+import {removeDuplicates} from '@augment-vir/common';
+import {isoDateTimePattern, type RecentFeed} from './channel-feed.js';
 import {
     channelShape,
     currentLibraryVersion,
@@ -11,11 +13,9 @@ import {
     type WatchState,
 } from './library-shapes.js';
 import {checkShape} from './shape-check.js';
+import {isChannelId, isVideoId} from './youtube.js';
 
-const channelIdPattern = /^UC[\w-]{22}$/;
-const videoIdPattern = /^[\w-]{11}$/;
 const httpsUrlPattern = /^https:\/\/[\w.-]+(:\d+)?\/\S*$/;
-const isoDateTimePattern = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
 
 export function emptyLibrary(): Library {
     return {
@@ -42,14 +42,14 @@ function isNonNegative(value: number): boolean {
 }
 
 function isChannel(value: unknown): value is Channel {
-    return checkShape(value, channelShape) && channelIdPattern.test(value.id);
+    return checkShape(value, channelShape) && isChannelId(value.id);
 }
 
 function isEpisode(value: unknown): value is Episode {
     return (
         checkShape(value, episodeShape) &&
-        videoIdPattern.test(value.id) &&
-        channelIdPattern.test(value.channelId) &&
+        isVideoId(value.id) &&
+        isChannelId(value.channelId) &&
         isoDateTimePattern.test(value.publishedAt) &&
         Number.isFinite(Date.parse(value.publishedAt)) &&
         httpsUrlPattern.test(value.thumbnailUrl) &&
@@ -173,6 +173,156 @@ export function parseLibrary(text: string): LibraryParseResult {
           };
 }
 
+/** Copies only `keys`, so unknown ones are stripped. */
+function pick(value: unknown, keys: ReadonlyArray<string>): unknown {
+    return isRecord(value)
+        ? Object.fromEntries(Object.entries(value).filter(([key]) => keys.includes(key)))
+        : value;
+}
+
+const channelKeys = [
+    'id',
+    'title',
+    'isSubscribed',
+];
+const episodeKeys = [
+    'id',
+    'channelId',
+    'title',
+    'publishedAt',
+    'thumbnailUrl',
+    'isShort',
+    'durationSeconds',
+];
+const watchKeys = [
+    'played',
+    'positionSeconds',
+];
+
+export type SalvagedLibrary = {
+    library: Library;
+    /** Entries, sections and settings that were left out. Stripped unknown fields don't count. */
+    droppedCount: number;
+};
+
+/**
+ * Keeps whatever is still valid in a current-version document that `parseLibrary` rejects, so one
+ * bad record never locks the whole library. Anything else that is unreadable salvages to an empty
+ * library. Returns `undefined` for a newer version, which must be left alone. Only for loading
+ * storage: imports use the strict `parseLibrary`.
+ */
+export function salvageLibrary(text: string): SalvagedLibrary | undefined {
+    const strict = parseLibrary(text);
+    if (strict.ok) {
+        return {
+            library: strict.library,
+            droppedCount: 0,
+        };
+    } else if (strict.reason === 'future-version') {
+        return undefined;
+    }
+    let raw: unknown;
+    try {
+        raw = JSON.parse(text);
+    } catch {
+        raw = undefined;
+    }
+    const library = emptyLibrary();
+    if (!isRecord(raw) || raw.version !== currentLibraryVersion) {
+        return {
+            library,
+            droppedCount: 1,
+        };
+    }
+    let droppedCount = 0;
+
+    function salvageSection<Item>({
+        section,
+        keys,
+        isValid,
+    }: Readonly<{
+        section: unknown;
+        keys: ReadonlyArray<string>;
+        isValid: (item: unknown, id: string) => item is Item;
+    }>): Record<string, Item> {
+        const kept: Record<string, Item> = {};
+        if (!isRecord(section)) {
+            droppedCount += section === undefined ? 0 : 1;
+            return kept;
+        }
+        for (const [
+            id,
+            value,
+        ] of Object.entries(section)) {
+            const item = pick(value, keys);
+            if (isValid(item, id)) {
+                kept[id] = item;
+            } else {
+                droppedCount++;
+            }
+        }
+        return kept;
+    }
+
+    library.channels = salvageSection({
+        section: raw.channels,
+        keys: channelKeys,
+        isValid(item, id): item is Channel {
+            return isChannel(item) && item.id === id;
+        },
+    });
+    library.episodes = salvageSection({
+        section: raw.episodes,
+        keys: episodeKeys,
+        isValid(item, id): item is Episode {
+            return (
+                isEpisode(item) && item.id === id && Object.hasOwn(library.channels, item.channelId)
+            );
+        },
+    });
+    library.watch = salvageSection({
+        section: raw.watch,
+        keys: watchKeys,
+        isValid(item, id): item is WatchState {
+            return isWatchState(item) && Object.hasOwn(library.episodes, id);
+        },
+    });
+
+    if (Array.isArray(raw.queue)) {
+        const queue = raw.queue.filter((id): id is string => {
+            return typeof id === 'string' && Object.hasOwn(library.episodes, id);
+        });
+        library.queue = removeDuplicates(queue);
+        droppedCount += raw.queue.length - library.queue.length;
+    } else if (raw.queue !== undefined) {
+        droppedCount++;
+    }
+
+    if (isRecord(raw.settings)) {
+        for (const key of Object.keys(library.settings)) {
+            if (!(key in raw.settings)) {
+                continue;
+            }
+            const candidate = {
+                ...library.settings,
+                [key]: raw.settings[key],
+            };
+            if (isSettings(candidate)) {
+                library.settings = candidate;
+            } else {
+                droppedCount++;
+            }
+        }
+    } else if (raw.settings !== undefined) {
+        droppedCount++;
+    }
+
+    return {
+        library,
+        droppedCount,
+    };
+}
+
 /** The JSON for storage and backups. Throws rather than write something `parseLibrary` rejects. */
 export function serializeLibrary(library: Readonly<Library>): string {
     const text = JSON.stringify(library);
@@ -183,13 +333,6 @@ export function serializeLibrary(library: Readonly<Library>): string {
     return text;
 }
 
-/** One channel's recent episodes, as `/api/feed` returns them. */
-export type ChannelFeed = {
-    channelId: string;
-    title: string;
-    episodes: ReadonlyArray<Readonly<Episode>>;
-};
-
 /**
  * Adds a fetched feed. New metadata wins, but a known duration survives a feed without one, and
  * episodes that left the feed stay. A new channel starts subscribed; an existing one keeps
@@ -199,7 +342,7 @@ export type ChannelFeed = {
 export function mergeFeed({
     library,
     feed,
-}: Readonly<{library: Readonly<Library>; feed: Readonly<ChannelFeed>}>): Library {
+}: Readonly<{library: Readonly<Library>; feed: Readonly<RecentFeed>}>): Library {
     const channel: Channel = {
         id: feed.channelId,
         title: feed.title,

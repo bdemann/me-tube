@@ -51,8 +51,9 @@ Never run remote wrangler commands (`--remote`, `deploy`, `secret put`). Nothing
 -   `src/data/`: pure logic and shapes, tested to 100%. No DOM. Shared with the Worker.
 -   The library (all user data) is one versioned document: `library-shapes.ts`, `library.ts` (parse,
     serialize, feed merge) and `library-store.ts`. The UI changes it only through
-    `getLibraryStore().update(...)` (`src/ui/storage.ts`) and checks the result. Unknown keys are
-    rejected, so a new field needs a version bump and migration.
+    `getLibraryStore().update(...)` (`src/ui/storage.ts`) and checks the result. `parseLibrary` is
+    strict (imports); loading storage falls back to `salvageLibrary`, which drops bad entries and
+    unknown keys after backing up the original. A new field needs a version bump and migration.
 -   `src/ui/`: element-vir 27 elements. `elements/me-tube-app.element.ts` is the shell (header,
     app-kit `BottomNav` and `SlideDrawer`, `AboutPage`); each screen has its own
     `elements/*-screen.element.ts`. `styles.ts` holds what screens share.

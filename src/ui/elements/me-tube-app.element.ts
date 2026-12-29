@@ -83,7 +83,8 @@ function renderScreen(screen: Screen): HtmlInterpolation {
 }
 
 const storageProblems = {
-    malformed: 'Your saved library could not be read. It has been left untouched.',
+    salvaged:
+        'Some saved data could not be read and was set aside; the rest of your library is intact.',
     'future-version':
         'Your library was saved by a newer version of MeTube. Reload to update; nothing was changed.',
     'read-failed': 'This browser is blocking storage, so MeTube cannot save your library.',
@@ -202,6 +203,12 @@ export const MeTubeApp = defineElement()({
     render({state, updateState}) {
         const screen = screenForRoute(state.route);
         const library = getLibraryStore().getState();
+        const storageProblem =
+            library.status === 'unreadable'
+                ? storageProblems[library.reason]
+                : library.salvaged
+                  ? storageProblems.salvaged
+                  : undefined;
         return html`
             <header>
                 <h1>${appName}</h1>
@@ -222,9 +229,9 @@ export const MeTubeApp = defineElement()({
                     </svg>
                 </button>
             </header>
-            ${library.status === 'unreadable'
+            ${storageProblem
                 ? html`
-                      <p class="storage-problem" role="alert">${storageProblems[library.reason]}</p>
+                      <p class="storage-problem" role="alert">${storageProblem}</p>
                   `
                 : ''}
             <main>${renderScreen(screen)}</main>
