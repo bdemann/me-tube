@@ -17,6 +17,7 @@ module.exports = {
         'bdemann',
         'Cloudflare',
         'demann',
+        'filechooser',
         'haspopup',
         'hqdefault',
         'maskable',
