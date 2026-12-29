@@ -21,6 +21,7 @@ module.exports = {
         'filechooser',
         'haspopup',
         'hqdefault',
+        'inputmode',
         'maskable',
         'metube',
         'navigations',

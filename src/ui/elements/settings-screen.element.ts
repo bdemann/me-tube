@@ -1,7 +1,8 @@
 import {getNowInUserTimezone} from 'date-vir';
 import {css, defineElement, html, listen} from 'element-vir';
 import {backupFileName, summarizeLibrary, type LibrarySummary} from '../../data/backup.js';
-import {type Library} from '../../data/library-shapes.js';
+import {parseMinimumMinutes} from '../../data/feed-filters.js';
+import {type Library, type Settings} from '../../data/library-shapes.js';
 import {parseLibrary, serializeLibrary} from '../../data/library.js';
 import {getLibraryStore} from '../storage.js';
 import {screenStyles} from '../styles.js';
@@ -73,6 +74,30 @@ function restore(library: Readonly<Library>): Notice {
           };
 }
 
+const settingsSaveFailed = 'Could not save to this browser. Nothing was changed.';
+
+/** Returns the settings now in effect, and whether the change was saved. */
+function saveSettings(change: Readonly<Partial<Settings>>): {
+    ok: boolean;
+    settings: Settings | undefined;
+} {
+    const store = getLibraryStore();
+    const {ok} = store.update((library) => {
+        return {
+            ...library,
+            settings: {
+                ...library.settings,
+                ...change,
+            },
+        };
+    });
+    const state = store.getState();
+    return {
+        ok,
+        settings: state.status === 'ready' ? state.library.settings : undefined,
+    };
+}
+
 function describeSummary(summary: Readonly<LibrarySummary>): string {
     return [
         `Subscriptions: ${summary.subscriptions}`,
@@ -136,6 +161,48 @@ export const SettingsScreen = defineElement()({
             outline-offset: 2px;
         }
 
+        section + section {
+            margin-top: 12px;
+        }
+
+        label {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-height: 44px;
+            color: var(--me-text);
+        }
+
+        input[type='checkbox'] {
+            flex: none;
+            width: 22px;
+            height: 22px;
+            margin: 0;
+            accent-color: var(--me-accent);
+        }
+
+        input[type='text'] {
+            box-sizing: border-box;
+            width: 88px;
+            min-height: 44px;
+            margin-left: auto;
+            padding: 0 12px;
+            border: 1px solid var(--me-border);
+            border-radius: 10px;
+            background: var(--me-surface);
+            color: var(--me-text);
+            font: inherit;
+        }
+
+        input:focus-visible {
+            outline: 3px solid var(--me-focus);
+            outline-offset: 2px;
+        }
+
+        .error {
+            color: var(--me-danger);
+        }
+
         input[type='file'] {
             display: none;
         }
@@ -163,11 +230,109 @@ export const SettingsScreen = defineElement()({
             /** A validated backup awaiting confirmation. */
             pending: undefined as Library | undefined,
             notice: undefined as Notice | undefined,
+            /** Rejected minimum-length text, left in the box to be fixed. */
+            invalidMinutes: undefined as string | undefined,
+            filterSaveFailed: false,
         };
     },
     render({state, updateState}) {
+        const stored = getLibraryStore().getState();
+        const settings = stored.status === 'ready' ? stored.library.settings : undefined;
+
+        function renderToggle({
+            key,
+            label,
+        }: Readonly<{key: 'hidePlayed' | 'hideShorts'; label: string}>) {
+            return html`
+                <label>
+                    <input
+                        type="checkbox"
+                        .checked=${!!settings?.[key]}
+                        ${listen('change', (event) => {
+                            const input = event.currentTarget as HTMLInputElement;
+                            const result = saveSettings({
+                                [key]: input.checked,
+                            });
+                            input.checked = !!result.settings?.[key];
+                            updateState({
+                                filterSaveFailed: !result.ok,
+                            });
+                        })}
+                    />
+                    ${label}
+                </label>
+            `;
+        }
+
+        function renderFilters(current: Readonly<Settings>) {
+            return html`
+                <section class="card" aria-labelledby="filters-heading">
+                    <h3 id="filters-heading">Feed filters</h3>
+                    <p>
+                        These change what the Feed shows. Your Queue and history stay as they are.
+                    </p>
+                    ${renderToggle({
+                        key: 'hidePlayed',
+                        label: 'Hide played episodes',
+                    })}
+                    ${renderToggle({
+                        key: 'hideShorts',
+                        label: 'Hide Shorts',
+                    })}
+                    <label>
+                        Minimum length in minutes
+                        <input
+                            type="text"
+                            inputmode="numeric"
+                            aria-describedby="minutes-help"
+                            aria-invalid=${state.invalidMinutes == undefined ? 'false' : 'true'}
+                            .value=${state.invalidMinutes ?? String(current.minimumMinutes)}
+                            ${listen('change', (event) => {
+                                const input = event.currentTarget as HTMLInputElement;
+                                const minimumMinutes = parseMinimumMinutes(input.value);
+                                if (minimumMinutes == undefined) {
+                                    updateState({
+                                        invalidMinutes: input.value,
+                                    });
+                                    return;
+                                }
+                                const result = saveSettings({
+                                    minimumMinutes,
+                                });
+                                input.value = String(result.settings?.minimumMinutes ?? 0);
+                                updateState({
+                                    invalidMinutes: undefined,
+                                    filterSaveFailed: !result.ok,
+                                });
+                            })}
+                        />
+                    </label>
+                    <p id="minutes-help">
+                        0 turns this off. Episodes of unknown length stay visible: MeTube only
+                        learns a length once you play the episode.
+                    </p>
+                    <div aria-live="polite">
+                        ${state.invalidMinutes == undefined
+                            ? ''
+                            : html`
+                                  <p class="error">
+                                      Enter a whole number of minutes, such as 5. The minimum is
+                                      still ${current.minimumMinutes}.
+                                  </p>
+                              `}
+                        ${state.filterSaveFailed
+                            ? html`
+                                  <p class="error">${settingsSaveFailed}</p>
+                              `
+                            : ''}
+                    </div>
+                </section>
+            `;
+        }
+
         return html`
             <h2>Settings</h2>
+            ${settings ? renderFilters(settings) : ''}
             <section class="card" aria-labelledby="backup-heading">
                 <h3 id="backup-heading">Backup</h3>
                 <p>
@@ -245,6 +410,8 @@ export const SettingsScreen = defineElement()({
                                           const library = state.pending;
                                           if (library) {
                                               updateState({
+                                                  invalidMinutes: undefined,
+                                                  filterSaveFailed: false,
                                                   pending: undefined,
                                                   notice: restore(library),
                                               });
