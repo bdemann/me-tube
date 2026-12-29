@@ -1,7 +1,7 @@
 import {css, defineElement, defineElementEvent, html, listen} from 'element-vir';
 import {formatSeconds, type Progress} from '../../data/feed.js';
 
-/** One entry in a row's menu. #10 adds the queue actions. */
+/** One entry in a row's menu. A row without any has no menu button. */
 export type RowAction = {
     id: string;
     label: string;
@@ -69,6 +69,10 @@ export const EpisodeRow = defineElement<{
             padding: 10px 0 10px 10px;
             border-radius: 14px;
             text-align: left;
+        }
+
+        .open:last-child {
+            padding-right: 10px;
         }
 
         .picture {
@@ -249,17 +253,21 @@ export const EpisodeRow = defineElement<{
                                 : ''}
                         </span>
                     </button>
-                    <button
-                        type="button"
-                        class="menu-button"
-                        aria-label=${`More for ${details.title}`}
-                        aria-expanded=${inputs.menuOpen ? 'true' : 'false'}
-                        ${listen('click', () => {
-                            toggleMenu(!inputs.menuOpen);
-                        })}
-                    >
-                        ⋮
-                    </button>
+                    ${inputs.actions.length
+                        ? html`
+                              <button
+                                  type="button"
+                                  class="menu-button"
+                                  aria-label=${`More for ${details.title}`}
+                                  aria-expanded=${inputs.menuOpen ? 'true' : 'false'}
+                                  ${listen('click', () => {
+                                      toggleMenu(!inputs.menuOpen);
+                                  })}
+                              >
+                                  ⋮
+                              </button>
+                          `
+                        : ''}
                 </div>
                 ${inputs.menuOpen
                     ? html`
