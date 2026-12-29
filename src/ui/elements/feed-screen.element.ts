@@ -18,6 +18,7 @@ import {
     unplayedIds,
 } from '../../data/feed.js';
 import {type Episode, type Library} from '../../data/library-shapes.js';
+import {addToQueue, isQueued, removeFromQueue} from '../../data/queue.js';
 import {subscribedChannels} from '../../data/subscriptions.js';
 import {goTo} from '../../router.js';
 import {openEpisode} from '../open-episode.js';
@@ -33,7 +34,7 @@ function toDayKey(isoDateTime: string): string {
     return toSimpleDatePartString(createFullDate(isoDateTime, userTimezone));
 }
 
-function formatDate(isoDateTime: string): string {
+export function formatDate(isoDateTime: string): string {
     const date = createFullDate(isoDateTime, userTimezone);
     return toLocaleString(date, {
         month: 'short',
@@ -259,6 +260,20 @@ export const FeedScreen = defineElement()({
                     label: 'Reset progress',
                 });
             }
+            actions.push(
+                isQueued({
+                    library,
+                    videoId: episode.id,
+                })
+                    ? {
+                          id: 'dequeue',
+                          label: 'Remove from queue',
+                      }
+                    : {
+                          id: 'queue',
+                          label: 'Add to queue',
+                      },
+            );
             return html`
                 <li data-video-id=${episode.id}>
                     <${EpisodeRow.assign({
@@ -293,6 +308,15 @@ export const FeedScreen = defineElement()({
                             } else if (event.detail === 'unplayed') {
                                 save((current) => {
                                     return markUnplayed({
+                                        library: current,
+                                        videoId: episode.id,
+                                    });
+                                });
+                            } else if (event.detail === 'queue' || event.detail === 'dequeue') {
+                                const change =
+                                    event.detail === 'queue' ? addToQueue : removeFromQueue;
+                                save((current) => {
+                                    return change({
                                         library: current,
                                         videoId: episode.id,
                                     });
