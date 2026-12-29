@@ -12,4 +12,4 @@ A mobile-first YouTube subscription reader. Choose channels, open a chronologica
 
 ## Implementation
 
-Follow [the v1 tracker](../../issues/1). Planning and review use model:opus. Each model:sonnet issue gets one implementation agent, one issue-<number>-<slug> branch and one PR with Closes #<number>. Wait for dependencies to merge. Flag owner actions with needs:benjamin. Never commit secrets.
+Follow [the v1 tracker](https://github.com/bdemann/me-tube/issues/1). Planning and review use model:opus. Each model:sonnet issue gets one implementation agent, one issue-<number>-<slug> branch and one PR with Closes #<number>. Wait for dependencies to merge. Flag owner actions with needs:benjamin. Never commit secrets.
