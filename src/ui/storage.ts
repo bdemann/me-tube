@@ -1,0 +1,25 @@
+import {LibraryStore, type LibraryBackend} from '../data/library-store.js';
+
+/** PRIVACY: the library never leaves this device, and is never logged. */
+export const libraryStorageKey = 'me-tube-library';
+
+/**
+ * Plain localStorage: `@electrovir/local-storage-client` reads corrupt JSON as an empty store,
+ * which the next save would overwrite.
+ */
+const localStorageBackend: LibraryBackend = {
+    read() {
+        return globalThis.localStorage.getItem(libraryStorageKey) ?? undefined;
+    },
+    write(text) {
+        globalThis.localStorage.setItem(libraryStorageKey, text);
+    },
+};
+
+let sharedStore: LibraryStore | undefined;
+
+/** The app's one store. */
+export function getLibraryStore(): LibraryStore {
+    sharedStore ??= new LibraryStore(localStorageBackend);
+    return sharedStore;
+}
