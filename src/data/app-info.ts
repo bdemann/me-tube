@@ -9,4 +9,6 @@ export const apiPaths = {
     health: '/api/health',
     /** GET `?q=`: `{id, title}` for a `@handle` or channel link. */
     channel: '/api/channel',
+    /** GET `?channelId=`: `{channelId, title, episodes}`, the channel's recent videos. */
+    feed: '/api/feed',
 } as const;

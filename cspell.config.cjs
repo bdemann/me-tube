@@ -18,6 +18,7 @@ module.exports = {
         'Cloudflare',
         'demann',
         'haspopup',
+        'hqdefault',
         'maskable',
         'metube',
         'navigations',
@@ -28,5 +29,6 @@ module.exports = {
         'runstorm',
         'virmator',
         'wrangler',
+        'ytimg',
     ],
 };
