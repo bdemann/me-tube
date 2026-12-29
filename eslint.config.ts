@@ -17,7 +17,11 @@ export default [
         ],
     },
     {
-        files: ['src/worker/**/*.ts'],
+        files: [
+            'src/worker/**/*.ts',
+            /** Shared with the Worker. */
+            'src/data/youtube.ts',
+        ],
         rules: {
             /** Url-vir's parseUrl compiles shapes with new Function, which Workers requests forbid. */
             '@virmator/prefer-parse-url': 'off',
